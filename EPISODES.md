@@ -4,3 +4,4 @@ Two a day: slot 12:00 and slot 15:00 (Europe/Warsaw).
 | # | Date | Slot | Name | World | Feet | Notes to tap | BPM |
 |---|---|---|---|---|---|---|---|
 | 1 | 2026-12-29 | 15:00 | COSMEOW | purple space, cheese cat moon | cat slippers | yarn / fish, laser slide | 128 |
+| 2 | 2026-12-29 | 12:00 | RAWRSTOMP | sunny dino jungle, smiling volcano; popcorn eruption, sleeping volcano part | T-rex and three-horn dino slippers (dancers: pterosaur, mammoth) | egg / berries, long-neck hold, lava surf slide, log = both feet | 116 |
