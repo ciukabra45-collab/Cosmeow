@@ -1,7 +1,7 @@
 import math
 # beats on a tempo map: every level is faster. The last frame flows into the first one.
 PRE=2; L1,L2,L3,END,LAST=2,18,42,74,80
-MAP=[(0,130),(L1,100),(L2,125),(L3,150),(END,130)]
+MAP=[(0,130),(L1,100),(L2,125),(L3,150),(END,100),(END+4,130)]
 B=.5               # visual seconds per beat (scroll speed follows the tempo)
 _T=[0.0]
 for (b0,q),(b1,_) in zip(MAP,MAP[1:]+[(LAST,0)]): _T.append(_T[-1]+(b1-b0)*60/q)

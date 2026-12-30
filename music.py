@@ -89,6 +89,15 @@ add(END,KICK,.95); add(END,CLAP,.45); add(END,sub(33,1.2),.45)
 for i,m in enumerate((81,84,88,93)): add(END+1+i*.5,bell(m,.9),.10,(-1)**i*.4,.6)
 for b in(END+4,END+4.5,END+5,END+5.5): add(b,HAT,.3,.2)
 add(END+4,KICK,.6); add(END+5,KICK,.7); add(END+5,CLAP,.3)
+def squeak(a=1500,d=.12): t=T(d); fr=np.interp(t/d,[0,.4,1],[a,a*1.6,a*1.2]); ph=2*np.pi*np.cumsum(fr)/SR; return fade(np.sin(ph)+.35*np.sin(2*ph),.006,.03)
+def slide(a,z,d): t=T(d); fr=a*(z/a)**(t/d)*(1+.02*np.sin(2*np.pi*11*t)); return fade(np.sin(2*np.pi*np.cumsum(fr)/SR),.01,.05)
+for b in(4.5,4.75,9.75,11.25,11.5,12,L2+3.25,L2+10.25,L3+1.25,L3+9.25,L3+17.25): add(b,squeak(1400+(b*170)%500),.13,(-1)**int(b)*.3,.3)
+add(END+.1,slide(350,1900,.55),.16,0,.4); add(LAST-1.1,slide(1700,380,.32),.12,0,.3)   # the wig flies off and lands
+for q in range(4):       # mouse disco
+    add(END+q,KICK,.8,0,.03); add(END+q+.5,OH,.22,.2)
+    if q%2: add(END+q,CLAP,.42,0,.3)
+    for h,mm in((0,33),(.5,45),(.75,45)): add(END+q+h,sub(mm+(0,0,3,-5)[q],.22),.34,0,.03)
+    [add(END+q+.5,pad(m_+(0,0,3,-1)[q],.2),.12,(m_%5-2)*.25,.3) for m_ in(57,60,64,69)]; add(END+q+.25,squeak(1700+130*q,.09),.10,(-1)**q*.4,.3)
 for b,p_ in((8,700),(L2+.1,640),(L3+.1,760),(END+1.5,560)): add(b,mew(p_,.38),.20,.05,.3)
 env=np.ones(N)
 for b in range(L2,END):
