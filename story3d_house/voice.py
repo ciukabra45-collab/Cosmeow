@@ -1,5 +1,5 @@
 from tts import *
-N=('am_michael',1.16,1); H=('bm_lewis',1.05,.90); B=('af_heart',1.12,1.15); D_=('am_onyx',1.08,1); G=('bf_lily',.95,1.06)
+N=('am_michael',1.16,1); H=('bm_lewis',1.05,.90); B=('am_fenrir',1.03,1.08); D_=('am_onyx',1.08,1); G=('bf_lily',.95,1.06)
 L=[(N,"Your house is at the bus stop. With a suitcase.",.22,"Your HOUSE | is at the | BUS STOP. | With a suitcase."),(N,"You look at it. It looks away.",.3,"You look at it. | It looks away."),(B,"House?!",.12,"HOUSE?!"),(H,"Don't.",.3,"Don't."),(B,"Where are you going?!",.12,"WHERE are | you GOING?!"),(H,"Away.",.3,"Away."),
 (N,"It packed the toilet.",.6,"It packed | THE TOILET."),(B,"Is it because I slam the door?",.12,"Is it because | I slam the door?"),(H,"That's my face!",.45,"THAT'S | MY FACE!"),(B,"I'll stop!",.12,"I'll stop!"),
 (H,"Every day, you walk in and shout: I'm home!",.12,"Every day, | you walk in | and shout | I'M HOME!"),(B,"So?",.2,"So?"),(H,"No. I am home.",.6,"No. | I AM HOME."),
