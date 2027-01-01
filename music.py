@@ -1,108 +1,138 @@
-# "Fur Elise" by Beethoven (public domain), own arrangement: three levels, each one faster
+# "Toasty Toes": original swing tune, everything synthesized here
 import numpy as np
-from scipy.signal import butter,sosfilt,fftconvolve
+from scipy.signal import butter,sosfilt,fftconvolve,lfilter
 from scipy.io import wavfile
 from chart import *
-SR=44100; N=int(DUR*SR); rng=np.random.default_rng(3)
+SR=44100; N=int(DUR*SR); rng=np.random.default_rng(27)
 DRY=np.zeros((N,2)); WET=np.zeros((N,2)); T=lambda d:np.arange(int(d*SR))/SR; f=lambda m:440*2**((m-69)/12)
-def add(b,x,g=1,pan=0,wet=.25):
-    i=int(tm(b)*SR)
+def raw(b,x,g=1,pan=0,wet=.3):      # exact beat
+    i=int(b*B*SR)
     if i>=N or i<0: return
     x=x[:N-i]; L=np.sqrt((1-pan)/2)*1.41; Rr=np.sqrt((1+pan)/2)*1.41
     for q,k in((DRY,1),(WET,wet)): q[i:i+len(x),0]+=x*g*L*k; q[i:i+len(x),1]+=x*g*Rr*k
+def add(b,*a,**k): raw(sw(b),*a,**k)  # swung beat
 def filt(x,c,k='low'): return sosfilt(butter(2,np.array(c)/(SR/2),k,output='sos'),x)
 def fade(x,a=.004,r=.03): t=np.arange(len(x))/SR; return x*np.minimum(1,t/a)*np.minimum(1,(len(x)/SR-t)/r)
 nz=lambda d:rng.standard_normal(int(d*SR))
-def piano(m,d=1.6):
+# ---- the breakfast band
+def upright(m,d):     # plucked double bass
+    t=T(d); w=2*np.pi*f(m)*t; x=sum(np.sin(k*w+k)*np.exp(-t*(2.2+k*1.6))/k**.9 for k in range(1,8)); return fade(np.tanh(1.3*x)+.25*filt(nz(d)[:len(t)],[300,1800],'band')*np.exp(-t*90),.003,.04)
+def clar(m,d):        # clarinet: odd harmonics, a little scoop
+    t=T(d); fr=f(m)*(1-.035*np.exp(-t*38))*(1+.006*np.sin(2*np.pi*5.5*t)*np.minimum(1,t*5)); ph=2*np.pi*np.cumsum(fr)/SR
+    return fade((np.sin(ph)+.5*np.sin(3*ph)+.26*np.sin(5*ph)+.12*np.sin(2*ph)+.1*np.sin(7*ph))*np.exp(-t*.9),.014,.05)*.7
+def brass(m,d,br=2600):
     t=T(d); x=0
-    for k in range(1,11): fk=f(m)*k*np.sqrt(1+.0004*k*k); x=x+np.sin(2*np.pi*fk*t+k)/k**1.2*np.exp(-t*(1.5+k*.8))
-    return fade(x+.08*filt(nz(d)[:len(t)],2200)*np.exp(-t*70),.0015,.1)
-def bell(m,d=.9): t=T(d); w=2*np.pi*f(m)*t; return fade(np.sin(w)*np.exp(-t*5)+.4*np.sin(3*w)*np.exp(-t*11)+.15*np.sin(5.4*w)*np.exp(-t*18),.001)
-def lead(m,d):
+    for q in(-.07,.06): fr=f(m+q)*(1-.03*np.exp(-t*45)); ph=2*np.pi*np.cumsum(fr)/SR; x=x+sum(np.sin(k*ph)/k for k in range(1,14))
+    return fade(filt(x,br)*(.55+.45*np.exp(-t*9)),.010,.04)/2
+def wah(m,d):         # muted trumpet
+    t=T(d); ph=2*np.pi*f(m)*t*(1+.004*np.sin(2*np.pi*6*t)); F=700+1500*np.sin(np.pi*np.minimum(1,t/d*1.15))**2; x=0
+    for k in range(1,18): x=x+(np.exp(-((f(m)*k-F)/420)**2)+.05)*np.sin(k*ph)
+    return fade(x,.012,.05)*.6
+def vibes(m,d=1.1): t=T(d); w=2*np.pi*f(m)*t; return fade((np.sin(w)*np.exp(-t*3.4)*(1+.2*np.sin(2*np.pi*5.5*t))+.4*np.sin(3.98*w)*np.exp(-t*14)+.1*np.sin(9.9*w)*np.exp(-t*40)),.001,.06)
+def piano(m,d=.4):
     t=T(d); x=0
-    for q in(-.12,-.05,.04,.11): x=x+(2*((f(m+q)*t+q*7)%1)-1)
-    return fade(filt(x,5200)*np.exp(-t*3.2),.003,.03)/3
-def pad(m,d): t=T(d); return fade(filt(sum((2*((f(m+q)*t+q*9)%1)-1) for q in(-.09,.01,.1)),1500),.06,min(.2,d*.4))/3
-def sub(m,d,dr=1.6): t=T(d); ph=2*np.pi*(f(m)*t+.9*(1-np.exp(-t*45))); return fade(np.tanh(dr*(np.sin(ph)+.25*np.sin(2*ph)))*np.exp(-t*1.6),.003,.04)
-def reese(m,d): t=T(d); x=(2*((f(m)*t)%1)-1)+(2*((f(m+.14)*t)%1)-1)+(2*((f(m-12)*t)%1)-1); return fade(np.tanh(filt(x,900)*1.3),.004,.03)
-t=T(.34); KICK=np.tanh(1.8*np.sin(2*np.pi*(47*t+7.5*(1-np.exp(-t*34))))*np.exp(-t*8)); 
-CLAP=filt(nz(.2),[1000,5600],'band')*(np.exp(-T(.2)*20)+.5*np.exp(-((T(.2)-.012)/.004)**2)); HAT=filt(nz(.05),8000,'high')*np.exp(-T(.05)*80); OH=filt(nz(.18),7500,'high')*np.exp(-T(.18)*18); SN=filt(nz(.14),[1500,7000],'band')*np.exp(-T(.14)*30)+.6*np.sin(2*np.pi*200*T(.14))*np.exp(-T(.14)*34)
-def pop(a,z,d=.07): t=T(d); fr=a*(z/a)**(t/d); return fade(np.sin(2*np.pi*np.cumsum(fr)/SR),.004,.02)
-def mew(base=620,d=.45,sh=(.8,1.25,1.1,.7)):
-    t=T(d);u=t/d;fr=base*np.interp(u,[0,.3,.6,1],sh)*(1+.012*np.sin(2*np.pi*7*t));ph=2*np.pi*np.cumsum(fr)/SR;F1=np.interp(u,[0,.2,.5,1],[400,850,1050,500]);x=0
-    for k in range(1,14): fk=fr*k; x=x+(np.exp(-((fk-F1)/300)**2)+.5*np.exp(-((fk-F1*2.3)/420)**2)+.04)*np.sin(k*ph)
-    return x*np.interp(u,[0,.12,.6,1],[0,1,.85,0])
-def crash(d=1.6): return filt(nz(d),3500,'high')*np.exp(-T(d)*3)
-AA=[76,75,76,75,76,71,74,72]; A2=[69,0,0,60,64,69,71,0]
-MEL=[AA,A2,[0,64,68,71,72,0,0,0],[69,0,72,0,0,71,72,74],
-[76,0,0,67,77,0,76,0],[74,0,0,65,76,0,74,0],[72,0,0,64,74,0,72,0],[71,0,64,0,76,0,64,0],[76,0,64,0,88,0,76,0],[75,76,75,76,75,76,75,0],
-AA,A2,[0,64,68,71,72,0,0,0],[0,0,64,0,76,0,88,0],AA,A2,[0,64,72,71,69,0,0,0],[69,72,76,81,0,84,0,0]]
-am,ee,cc,gg=(45,[57,60,64,69]),(40,[56,59,64,68]),(48,[55,60,64,67]),(43,[55,59,62,65])
-CH=[[am,am],[am,ee],[ee,am],[am,am],[cc,cc],[gg,gg],[am,am],[ee,ee],[ee,ee],[ee,ee],[am,am],[am,ee],[ee,am],[am,ee],[am,am],[am,ee],[ee,am],[am,ee]]
-TAP={(e[0]) for e in EV if e[0]<END}
+    for k in range(1,9): x=x+np.sin(2*np.pi*f(m)*k*np.sqrt(1+.0006*k*k)*t+k)/k**1.05*np.exp(-t*(3+k*1.1))
+    return fade(x+.1*filt(nz(d)[:len(t)],2600)*np.exp(-t*80),.0015,.06)
+def organ(m,d): t=T(d); w=2*np.pi*f(m)*t; return fade((np.sin(w)+.6*np.sin(2*w)+.3*np.sin(3*w)+.2*np.sin(4*w))*(1+.25*np.sin(2*np.pi*6.6*t)),.04,.08)/2
+t=T(.3); KICK=np.tanh(1.6*np.sin(2*np.pi*(50*t+6.5*(1-np.exp(-t*36))))*np.exp(-t*10))
+BRUSH=filt(nz(.2),[1800,8500],'band')*np.exp(-T(.2)*20)*np.minimum(1,T(.2)*160); SNR=filt(nz(.15),[1400,7000],'band')*np.exp(-T(.15)*26)+.5*np.sin(2*np.pi*205*T(.15))*np.exp(-T(.15)*32)
+CLAP=filt(nz(.2),[900,5200],'band')*(np.exp(-T(.2)*20)+.5*np.exp(-((T(.2)-.014)/.004)**2)); RIDE=(filt(nz(.35),6500,'high')*.6+.16*np.sin(2*np.pi*5230*T(.35))+.12*np.sin(2*np.pi*7410*T(.35)))*np.exp(-T(.35)*12); HAT=filt(nz(.05),8000,'high')*np.exp(-T(.05)*70)
+def spoon(fr,d=.09): t=T(d); return (np.sin(2*np.pi*fr*t)+.6*np.sin(2*np.pi*fr*2.41*t)+.3*np.sin(2*np.pi*fr*4.1*t))*np.exp(-t*50)
+def crunch(d=.11): x=filt(nz(d),[1800,7000],'band'); t=T(d); return x*(np.sin(2*np.pi*34*t)**2)*np.exp(-t*22)
+def blip(a,z,d=.1): t=T(d); fr=a*(z/a)**(t/d); return fade(np.sin(2*np.pi*np.cumsum(fr)/SR),.006,.04)
+def ding(m=96,d=1.6): t=T(d); w=2*np.pi*f(m)*t; return fade(np.sin(w)*np.exp(-t*3)+.5*np.sin(2.76*w)*np.exp(-t*6)+.2*np.sin(5.4*w)*np.exp(-t*12),.001,.1)
+def peep(a=2300,d=.1): t=T(d); fr=np.interp(t/d,[0,.4,1],[a,a*1.35,a*.9]); return fade(np.sin(2*np.pi*np.cumsum(fr)/SR),.01,.03)
+def yawn(d=1.3): t=T(d);u=t/d; fr=np.interp(u,[0,.35,1],[170,300,120]);ph=2*np.pi*np.cumsum(fr)/SR;F=np.interp(u,[0,.4,1],[350,900,380]);return fade(sum((np.exp(-((fr*k-F)/240)**2)+.05)*np.sin(k*ph) for k in range(1,14)),.2,.3)
+# ---- harmony, two chords a bar
+Bb,G7,Cm,F7=(34,[58,62,65,67]),(31,[59,62,65,67]),(36,[58,60,63,67]),(29,[57,60,63,65])
+Gm,Eb,D7=(31,[58,62,64,67]),(39,[55,58,61,63]),(38,[54,57,60,62]); up=lambda q,n:(q[0]+n,[m+n for m in q[1]])
+def ch(bar,h=0):
+    if bar>=34: return up(Bb,2)
+    if bar>=26: return up([[Bb,G7],[Cm,F7]][bar%2][h],2)
+    if bar>=24: return up(F7,2)
+    if 18<=bar: return [[Gm,Gm],[Cm,D7],[Gm,Eb],[Cm,D7]][(bar-18)%4][h]
+    return [[Bb,G7],[Cm,F7]][bar%2][h]
+def crash(d=1.8): return filt(nz(d),4000,'high')*np.exp(-T(d)*2.8)
 for bar in range(BARS):
-    b=PRE+bar*4; lv=level(b); q8=(tm(b+.5)-tm(b))
-    for i,m in enumerate(MEL[bar]):          # melody
-        if not m: continue
-        on=b+i/2 in TAP; add(b+i/2,piano(m,1.5),.30 if on else .22,(m-70)*.02,.35); add(b+i/2,piano(m-12,1),.09,0,.3)
-        if lv>=2: add(b+i/2,lead(m,q8*1.6),.10 if lv==2 else .17,.1,.35)
-        if lv==3: add(b+i/2,lead(m+12,q8*1.3),.07,-.3,.4)
-    build=bar in(8,9)
-    for h,(r,c) in enumerate(CH[bar]):       # chords and bass, two per bar
-        s=b+h*2; r2=r-12 if r>43 else r
-        if lv==1:
-            add(s,sub(r2,2*2*q8*1.0),.42,0,.02); add(s+1.5,sub(r2,q8),.30,0,.02)
-            for j,m in enumerate(c): add(s+1,piano(m,.5),.075,(j-1.5)*.3,.3)
-        elif build: [add(s,pad(m+(12 if bar==9 else 0),4*q8),.07+.02*(bar==9),(m%5-2)*.2,.4) for m in c]; add(s,sub(r2,4*q8),.3)
-        elif lv==2:
-            for o in(.5,1,1.5) if h==0 else(0,.5,1.5): add(s+o,sub(r2+(12 if o==.5 else 0),q8*.95),.36,0,.02)
-            for o in(.5,1.5): [add(s+o,pad(m,q8*.9),.10,(m%5-2)*.25,.3) for m in c]
+    b=bar*4; hot=18<=bar<24; fin=26<=bar<34
+    if bar>=35: continue
+    if bar==34:
+        r,c=ch(34)
+        for i,m in enumerate([r,r+12]+c+[76,79,84]): raw(b+i*.04,piano(m,2.2),.20,(i-4)*.12,.5)
+        for m in c+[72,76]: raw(b,brass(m,B*1.6),.10,(m%5-2)*.2,.5)
+        raw(b,KICK,.95); raw(b,CLAP,.4); raw(b,crash(),.2,0,.4); raw(b,upright(r+12,1.6),.45)
+        for i,(o,m) in enumerate(((2,72),(2.5,76),(3,79),(3.5,81),(4,84))): add(b+o,vibes(m,1.5),.16,(-1)**i*.3,.6)          # little goodbye lick
+        for o,m in((5,79),(6,72)): raw(b+o,brass(m,.3),.13,0,.5); raw(b+o,brass(m-8,.3),.10,0,.5); raw(b+o,KICK,.8); raw(b+o,piano(r+12 if o==6 else r+7,.8),.3)
+        raw(b+7,ding(),.10,0,.6); continue
+    if 24<=bar<26:       # the heat goes up: eight steps
+        for q in range(4):
+            i=b+q-CD; raw(b+q,KICK,.55+.05*i); raw(b+q,upright(31+i%2*12,.4),.35)
+            for h in range(4 if i>3 else 2): add(b+q+h/(4 if i>3 else 2),SNR,.05+.022*i,0,.2)
+            for m in(55,59,62,65): raw(b+q,brass(m+i*5//7,B*.8,900+300*i),.035+.008*i,(m%5-2)*.2,.4)
+            raw(b+q,blip(200*1.12**i,420*1.12**i,.35),.14,0,.3)
+        continue
+    froze=lambda q:frozen(b+q)
+    for q in range(4):
+        if froze(q): continue
+        if bar>=2 or q in(0,2): raw(b+q,KICK,.78 if not hot or q%2==0 else .5,0,.03)
+        raw(b+q,RIDE,.17 if bar>=2 else .10,.3,.15)
+        if q%2: add(b+q+.5,RIDE,.11,.3,.15)
+        if q%2 and bar>=1: raw(b+q,BRUSH,.34,-.1,.25)
+        if q%2 and bar>=6 and not hot: raw(b+q,CLAP,.28 if not fin else .38,.05,.3)
+        if bar>=6: add(b+q+.5,HAT,.20,-.35)
+        if fin: [add(b+q+h,SNR,.07,-.2,.2) for h in(.25,.75)]
+    for h in(0,1):       # walking bass
+        r,c=ch(bar,h)
+        if bar<1 or froze(h*2): continue
+        nx=ch(bar+(h==1),1-h)[0]; pcs=[m%12 for m in c]; lo=r if r>=33 else r+12
+        t3=min((m for m in range(lo+2,lo+12) if m%12 in pcs),default=lo+7); nx=nx if nx>=33 else nx+12
+        if hot:
+            for o,m,d in((0,lo,.9),(.5,lo+12,.4),(1.5,nx-1 if nx>lo else nx+1,.5)): add(b+h*2+o,upright(m,d*B*1.4),.50,0,.05)
         else:
-            for o in(.5,1.0,1.5): add(s+o,reese(r2,q8*.92),.17,0,.03); add(s+o,sub(r2-(12 if r2>43 else 0)+12*(o==1.5),q8*.9),.26,0,.02)
-            [add(s,pad(m+12,4*q8),.045,(m%5-2)*.3,.5) for m in c]
-    if lv==1:
-        for o in(0,1.5,2.5): add(b+o,KICK,.8,0,.03)
-        for o in(1,3): add(b+o,CLAP,.36,.05,.3)
-        for i in range(8): add(b+i/2,HAT,.17 if i%2 else .10,.3)
-        if bar==3: [add(b+2+i/4,SN,.12+.04*i,0,.2) for i in range(8)]
-    elif build:
-        k=1 if bar==8 else 2
-        for i in range(4*k): add(b+i/k,KICK,.7,0,.03)
-        for i in range(8*k if bar==8 else 14): add(b+i/(2*k),SN,.05+.018*(i+(8 if bar==9 else 0)),0,.25)
-    else:
-        for q in range(4): add(b+q,KICK,.88,0,.03); add(b+q+.5,OH,.17,.2)
-        for o in(1,3): add(b+o,CLAP,.42,.05,.3)
-        for i in range(16): add(b+i/4,HAT,(.05,.10)[i%2]+(.04 if lv==3 else 0),-.3)
-        if bar in(13,17): [add(b+2+i/4,SN,.12+.03*i,0,.2) for i in range(8)]
-# toes: a soft pop under each tap
-for (b,l,d,k) in EV:
-    if b>END: continue
-    p=(-.35,.35)[l]; add(b,pop(*((420,900),(560,1200))[l]),.11,p,.1); add(b,bell(88 if l else 81,.35),.05,p,.4)
-    if k=='hold': n=int((tm(b+d)-tm(b))*SR); tt=np.arange(n)/SR; fr=np.linspace(300,900,n)*(1+.05*np.sin(2*np.pi*13*tt)); add(b,fade(np.sin(2*np.pi*np.cumsum(fr)/SR),.03,.03),.10,p,.3); add(b+d,bell(88,.8),.15,p,.5)
-# start, level ups, end
-for b in(0,1): add(b,CLAP,.5,0,.3); add(b,KICK,.7)
-for i in range(4): add(1+i/4,SN,.12+.05*i)
-for b in(L1,L2,L3,END): add(b,crash(),.16,0,.4)
-for i,m in enumerate((69,72,76,81)): add(L2-.5+i*.12,bell(m+12,.7),.10,(-1)**i*.4,.5); add(L3-.5+i*.12,bell(m+12,.7),.10,(-1)**i*.4,.5)
-for i,m in enumerate((33,45,57,60,64,69,76,81)): add(END+i*.03,piano(m,2.2),.24,(i-4)*.1,.5)
-add(END,KICK,.95); add(END,CLAP,.45); add(END,sub(33,1.2),.45)
-for i,m in enumerate((81,84,88,93)): add(END+1+i*.5,bell(m,.9),.10,(-1)**i*.4,.6)
-for b in(END+4,END+4.5,END+5,END+5.5): add(b,HAT,.3,.2)
-add(END+4,KICK,.6); add(END+5,KICK,.7); add(END+5,CLAP,.3)
-def squeak(a=1500,d=.12): t=T(d); fr=np.interp(t/d,[0,.4,1],[a,a*1.6,a*1.2]); ph=2*np.pi*np.cumsum(fr)/SR; return fade(np.sin(ph)+.35*np.sin(2*ph),.006,.03)
-def slide(a,z,d): t=T(d); fr=a*(z/a)**(t/d)*(1+.02*np.sin(2*np.pi*11*t)); return fade(np.sin(2*np.pi*np.cumsum(fr)/SR),.01,.05)
-for b in(4.5,4.75,9.75,11.25,11.5,12,L2+3.25,L2+10.25,L3+1.25,L3+9.25,L3+17.25): add(b,squeak(1400+(b*170)%500),.13,(-1)**int(b)*.3,.3)
-add(END+.1,slide(350,1900,.55),.16,0,.4); add(LAST-1.1,slide(1700,380,.32),.12,0,.3)   # the wig flies off and lands
-for q in range(4):       # mouse disco
-    add(END+q,KICK,.8,0,.03); add(END+q+.5,OH,.22,.2)
-    if q%2: add(END+q,CLAP,.42,0,.3)
-    for h,mm in((0,33),(.5,45),(.75,45)): add(END+q+h,sub(mm+(0,0,3,-5)[q],.22),.34,0,.03)
-    [add(END+q+.5,pad(m_+(0,0,3,-1)[q],.2),.12,(m_%5-2)*.25,.3) for m_ in(57,60,64,69)]; add(END+q+.25,squeak(1700+130*q,.09),.10,(-1)**q*.4,.3)
-for b,p_ in((8,700),(L2+.1,640),(L3+.1,760),(END+1.5,560)): add(b,mew(p_,.38),.20,.05,.3)
+            raw(b+h*2,upright(lo,B*1.1),.52,0,.05); raw(b+h*2+1,upright(t3 if (bar+h)%2 else (nx+1 if nx<lo+6 else nx-1),B*1.0),.46,0,.05)
+            if fin and h: add(b+3.5,upright(nx,.2),.3)
+        # comping
+        if bar>=2:
+            for o in((.5,1.5) if not hot else (1.5,)):
+                for j,m in enumerate(c): add(b+h*2+o,piano(m+(12 if fin and j<2 else 0),.28),.085,(j-1.5)*.3,.25)
+        if hot:
+            for m in c: raw(b+h*2,organ(m,B*1.95),.050,(m%5-2)*.3,.6)
+            for i in range(4): add(b+h*2+i/2,spoon([1500,2100,1750,2400][(i+h)%4],.07),.07,.6*(-1)**i,.5)
+    if fin and bar not in(28,32):     # brass answers
+        for o,d in(((1.5,.5),(2.5,.3)) if bar%2==0 else ((.5,.3),(1.5,.3),(3.5,.25))):
+            r,c=ch(bar,int(o>=2))
+            for j,m in enumerate(c): add(b+o,brass(m+12*(j<1),d*B,3200),.075,(j-1.5)*.3,.35)
+    if hot and bar%2==1: [add(b+o,wah(m,d*B),.20,-.25,.5) for o,m,d in((.5,67,.5),(1,70,.9),(2.5,69,.5),(3,66,.8))]
+# ---- the tune comes from the steps
+LO=[65,67,70,69,67,65,72,70]; HI=[74,77,79,77,74,72,77,82]
+fit=lambda m,b:min((abs(m-(x+12*k)),x+12*k) for x in ch(int(b//4),int(b%4>=2))[1] for k in(0,1,2))[1]
+for n,(b,l,d,kd) in enumerate(EV):
+    if b>=END: continue
+    m=fit((HI if l else LO)[(n*3+int(b))%8]+(2 if b>=MID else 0),b); p=(-.3,.3)[l]
+    if kd=='tap':
+        if CD<=b<MID: m=[62,65,67,69,71,74,77,79][int(b-CD)]
+        raw(b,clar(m,.30 if b%1 else .36),.24,p,.4); raw(b,vibes(m+12,.9),.13,p,.45); raw(b,crunch(),.30,p,.15)
+    elif kd=='hold':       # honey: a long lazy trombone slide
+        n_=int(d*B*SR); u=np.linspace(0,1,n_); fr=f(m-12)*2**((u*5+.35*np.sin(u*d*2*np.pi))/12); ph=2*np.pi*np.cumsum(fr)/SR
+        raw(b,fade(filt(sum(np.sin(k*ph)/k for k in range(1,9)),1500),.05,.06),.15,p,.5); raw(b+d,vibes(m+12,1),.2,p,.6); raw(b+d,blip(900,300,.08),.14,p)
+    else:                  # butter: sizzling slide whistle
+        n_=int(d*B*SR); tt=np.arange(n_)/SR; x=np.array([slide_x(q,1) for q in np.linspace(0,d,400)]); x=np.interp(np.linspace(0,1,n_),np.linspace(0,1,400),x)
+        fr=f(77)*2**((x-195)/112*7/12)*(1+.01*np.sin(2*np.pi*7*tt)); raw(b,fade(np.sin(2*np.pi*np.cumsum(fr)/SR),.03,.05),.11,p,.5); raw(b,fade(filt(nz(d*B)[:n_],[3500,9000],'band'),.05,.1),.055,p,.2); raw(b+d,vibes(82,1),.18,p,.6)
+# ---- colour
+for i in range(4): raw(4+i,spoon([1300,1300,1300,1950][i],.14),.45,0,.3); raw(4+i,vibes(70+(0,0,0,7)[i],.5),.18,0,.4)
+raw(.2,yawn(),.22,0,.5); raw(7,ding(89),.10,0,.5)
+for b in(8,40,72,MID,116,124): raw(b,crash(),.10 if b!=MID else .22,0,.4)
+raw(MID,ding(91,2),.20,0,.6); raw(MID,blip(180,1500,.45),.22,0,.4); raw(MID,filt(nz(.5),300)*np.exp(-T(.5)*8),1.0)
+for b,a in((30.5,2300),(47,2500),(66,2200),(66.5,2600),(115,2400),(115.5,2100),(131,2400),(141.5,2600)): raw(b,peep(a),.13,.5,.4)
+for s,e in FREEZE: [raw(s+o,spoon((1500,1100)[i%2],.05),.22,0,.5) for i,o in enumerate((.5,1,1.5))]
+for b in(64,): t=T(8*B); raw(b,filt(nz(8*B)[:len(t)],3000,'high')*(t/t[-1])**2.5,.06,0,.3)
+# ---- pump, room, master
 env=np.ones(N)
-for b in range(L2,END):
-    if not SQ<=b<L3: i=int(tm(b)*SR); n=int(.15*SR); env[i:i+n]=np.minimum(env[i:i+n],.6+.4*np.linspace(0,1,n))
-RL=T(1.2); IR=np.stack([filt(nz(1.2),7000)*np.exp(-RL*5.5)*np.minimum(1,RL*90) for _ in(0,1)],1); IR/=np.sqrt((IR**2).sum(0)); rev=np.stack([fftconvolve(WET[:,i],IR[:,i])[:N] for i in(0,1)],1)
-X=np.tanh((DRY+rev*.4*env[:,None])*1.15); X/=np.abs(X).max()/.93; e=int(.03*SR); X[-e:]*=np.linspace(1,0,e)[:,None]
+for b in list(range(24,96))+list(range(MID,END)):
+    if frozen(b): continue
+    i=int(b*B*SR); n=int(.15*SR); env[i:i+n]=np.minimum(env[i:i+n],.7+.3*np.linspace(0,1,n))
+RL=T(1.1); IR=np.stack([filt(nz(1.1),6500)*np.exp(-RL*6)*np.minimum(1,RL*90) for _ in(0,1)],1); IR/=np.sqrt((IR**2).sum(0)); rev=np.stack([fftconvolve(WET[:,i],IR[:,i])[:N] for i in(0,1)],1)
+MIX=DRY+rev*.42*env[:,None]; MIX-=.55*np.stack([filt(MIX[:,i],150) for i in(0,1)],1)     # less bass, so the tune is clear on a phone
+X=np.tanh(MIX*1.55); X/=np.abs(X).max()/.93; e=int(.4*SR); X[-e:]*=np.linspace(1,0,e)[:,None]
 wavfile.write('music.wav',SR,(X*32767).astype(np.int16)); print(DUR,np.sqrt((X**2).mean()))
-if __import__('sys').argv[1:]: print([(b,round(float(np.sqrt((X[int(tm(b)*SR):int(tm(b+4)*SR)]**2).mean())),2)) for b in range(2,78,4)])
+if __import__('sys').argv[1:]: print([(q,round(float(np.sqrt((X[int(q*4*B*SR):int((q*4+4)*B*SR)]**2).mean())),2)) for q in range(BARS)])

@@ -1,34 +1,48 @@
 import math
-# beats on a tempo map: every level is faster. The last frame flows into the first one.
-PRE=2; L1,L2,L3,END,LAST=2,18,42,74,80
-MAP=[(0,130),(L1,100),(L2,125),(L3,150),(END,100),(END+4,130)]
-B=.5               # visual seconds per beat (scroll speed follows the tempo)
-_T=[0.0]
-for (b0,q),(b1,_) in zip(MAP,MAP[1:]+[(LAST,0)]): _T.append(_T[-1]+(b1-b0)*60/q)
-DUR=_T[-1]
-def tm(b):         # beat -> seconds
-    i=max([k for k,(b0,_) in enumerate(MAP) if b>=b0] or [0]); return _T[i]+(b-MAP[i][0])*60/MAP[i][1]
-def beat(t):       # seconds -> beat
-    i=max([k for k in range(len(MAP)) if t>=_T[k]-1e-9] or [0]); return MAP[i][0]+(t-_T[i])*MAP[i][1]/60
-BARS=(END-PRE)//4
-P=["L.R.L.R.","L...R.L.","..R.L...","L.R.B...",                      # level 1
-"L..RL.R.","R..LR.L.","L..RL.R.","B.L.R.B.","........","LRLRLR..",      # level 2
-"LRLRLRLR","L..RLRL.",".RLRL...","..B.L.R.","RLRLRLRL","R..LRLR.",".LRLR...","LRLR.B..","B......."]  # level 3
+BPM=134; B=60/BPM; BARS=37; DUR=BARS*4*B
+MID=104            # the toaster pops
+CD=96              # eight taps turn up the heat
+END=136            # last tap
+MODE=(72,104)      # inside the hot toaster
+X2=(72,104)
+FREEZE=[(114,116),(130,132)]   # nobody moves, the music stops
+SW=.6              # swing: the off-beat comes a little late, in the music AND in the steps
+def sw(b): i=math.floor(b); f=b-i; return i+(f*2*SW if f<.5 else SW+(f-.5)*2*(1-SW))
+P={2:"L...R...",3:"L...R...",4:"L.R.L.R.",5:"L.R.B...",6:"L.RL..R.",7:"R.LR..B.",
+8:"......R.",9:"......L.",10:"L.RL.RL.",11:"R.LR.LR.",12:"L.L.R.R.",13:"......B.",
+16:"....L.R.",17:"L.R.L.B.",18:"LR..LR..",19:"RL..R.B.",20:"..L...L.",21:"..R...R.",22:"LRLR..B.",23:"RLRL..B.",
+24:"L.R.L.R.",25:"L.R.L.R.",26:"B..LR.L.",27:"R..RL.R.",28:"LRLR....",29:"B...L.R.",30:"LRLRL.B.",31:"RLRLR.B.",
+32:"LRLR....",33:"LRLRLRL.",34:"B......."}
 EV=[]   # (beat, lane, dur, kind) lane 0=L 1=R
-for bar,s in enumerate(P):
+for bar,s in P.items():
     for i,c in enumerate(s):
-        for l in {'L':[0],'R':[1],'B':[0,1],'.':[]}[c]: EV.append((PRE+bar*4+i/2,l,0,'tap'))
-SQ=PRE+8*4
-EV+=[(SQ,0,1.6,'hold'),(SQ+2,1,1.6,'hold')]; EV.sort()
-GHOST=[(e[0]+LAST,)+e[1:] for e in EV if e[0]<12]      # seen coming at the end, for the loop
+        for l in {'L':[0],'R':[1],'B':[0,1],'.':[]}[c]: EV.append((sw(bar*4+i/2),l,0,'tap'))
+for bar,d,l in [(8,2.4,0),(9,2.4,1),(13,2.2,0),(13,2.2,1)]: EV.append((bar*4,l,d,'hold'))
+SD=3.2
+for bar,l in [(14,1),(15,0),(20,1),(21,0)]: EV.append((bar*4,l,SD,'butter'))
+EV.sort()
 T0={e[0] for e in EV if e[1]==0 and e[3]=='tap'}; BOTH=sorted(e[0] for e in EV if e[1]==1 and e[3]=='tap' and e[0] in T0)
-def level(b): return 1 if b<L2 else 2 if b<L3 else 3
+def slide_x(rel,lane):     # smooth S curves, each foot stays on its own side
+    u=max(0,min(1,rel/SD)); x=195+112*math.sin(u*math.pi*4)*min(1,u*6,(1-u)*6); return x if lane else -x
+def _r(b,s,e,w=1.0):
+    f=lambda a:max(0,min(1,(b-a)/w))
+    return f(s-w/2)*(1-f(e-w/2))
+def hyper(b): return _r(b,*MODE)
+def party(b): return max(0,min(1,(b-MID+.1)*2))
+def frozen(b): return any(s<=b<e for s,e in FREEZE)
+def puff(b):   # 0..1, grows with every tap
+    if b<CD or b>=MID+.5: return 0
+    if b>=MID: return 1-(b-MID)*2
+    i=int(b-CD); return (i+1-math.exp(-(b-CD-i)*9))/8
 def combo(b):
     n=0;last=-9
     for e in EV:
-        if e[0]<=b+1e-6: n+=1; last=e[0]
+        if e[0]<=b+1e-6: n+=2 if X2[0]<=e[0]<X2[1] else 1; last=e[0]
     return n,last
 if __name__=='__main__':
     for l in(0,1):
-        q=[e for e in EV if e[1]==l]; g=[(round(tm(b[0])-tm(a[0]+a[2]),2),a[0],b[0]) for a,b in zip(q,q[1:])]; print(l,sorted(g)[:4])
-    print(DUR,len(EV),[round(tm(x),2) for x in(L1,L2,L3,END)])
+        q=[e for e in EV if e[1]==l]
+        for a,b in zip(q,q[1:]):
+            g=(b[0]-a[0]-a[2])*B
+            if g<.35: print('tight',l,a,b,round(g,2))
+    print(DUR,len(EV),combo(999)[0])
