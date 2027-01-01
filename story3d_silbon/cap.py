@@ -10,7 +10,7 @@ def text(c,s,x,y,size,col):
     if w>900: size*=900/w; f=skia.Font(TF,size); w=f.measureText(s)
     p=skia.Paint(Color=0xFF120A1E,AntiAlias=True,Style=skia.Paint.kStroke_Style,StrokeWidth=size*.26,StrokeJoin=skia.Paint.kRound_Join); c.drawString(s,x-w/2,y+size*.06,f,p); c.drawString(s,x-w/2,y,f,skia.Paint(Color=col,AntiAlias=True))
 src=sys.argv[1]; out=sys.argv[2]; fps=30
-dec=subprocess.Popen(f'ffmpeg -v error -framerate 15 -i {src}/%04d.png -vf "scale=1080:1920:flags=lanczos,unsharp=5:5:0.5" -f rawvideo -pix_fmt rgba -',shell=True,stdout=subprocess.PIPE)
+dec=subprocess.Popen(f'ffmpeg -v error -framerate 30 -i {src}/%04d.png -vf "hqdn3d=0:0:3:3,scale=1080:1920:flags=lanczos,unsharp=5:5:0.5" -f rawvideo -pix_fmt rgba -',shell=True,stdout=subprocess.PIPE)
 enc=subprocess.Popen(f'ffmpeg -v error -y -f rawvideo -pix_fmt rgba -s {W}x{H} -r {fps} -i - -i mix.wav -vf scale=out_color_matrix=bt709:out_range=tv,format=yuv420p -c:v libx264 -crf 18 -preset medium -colorspace bt709 -color_primaries bt709 -color_trc bt709 -c:a aac -b:a 192k -shortest -movflags +faststart {out}',shell=True,stdin=subprocess.PIPE)
 s=skia.Surface(W,H); c=s.getCanvas(); n=0
 import numpy as np
@@ -18,8 +18,8 @@ while 1:
     b=dec.stdout.read(W*H*4)
     if len(b)<W*H*4: break
     im=skia.Image.fromarray(np.frombuffer(b,np.uint8).reshape(H,W,4),colorType=skia.kRGBA_8888_ColorType)
-    for j in(0,1):
-        t=(n*2+j)/fps; c.drawImage(im,0,0)
+    for j in(0,):
+        t=n/fps; c.drawImage(im,0,0)
         for a,z,x,w in C:
             if a<=t<z:
                 u=min(1,(t-a)/.11); k=.75+.25*(1-(1-u)**2)+.07*max(0,1-abs(u-.7)*4); big=x.isupper(); c.save(); c.translate(540,1430); c.scale(k,k); text(c,x,0,0,112 if big else 88,(0xFFFFE04A if big and w=='N' else COLS[w])); c.restore(); break

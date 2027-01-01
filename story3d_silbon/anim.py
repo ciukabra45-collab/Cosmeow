@@ -1,6 +1,6 @@
 import json,os,sys
 from zw import *
-TL=json.load(open('tl.json')); L=TL['L']; D=TL['D']; T=[o['t'] for o in L]; E_=[o['t']+o['d'] for o in L]; FPS=15
+TL=json.load(open('tl.json')); L=TL['L']; D=TL['D']; T=[o['t'] for o in L]; E_=[o['t']+o['d'] for o in L]; FPS=30
 B=make_boy(); G=make_gran(); S=Silbon(); AW=Vector((0,-90,0))
 def smo(t,a,b): u=max(0,min(1,(t-a)/(b-a))); return u*u*(3-2*u)
 def lerp(a,b,u): return Vector(a)*(1-u)+Vector(b)*u
@@ -20,13 +20,13 @@ def reset():
     sundir((-.25,-1,-.55)); sun.energy=1.6; BGN.inputs[1].default_value=.55; cam.clip_start=.05
 def room(k=1,w=1): show('room','field'); L_lamp.data.energy=16*k; L_face.data.energy=34*w; L_cool.data.energy=22
 def boy(t,rz=0,look=(0,0),op=1,brow=.8,up=.6,mouth=0,smile=-.4,tilt=0,pit=0,yaw=0,x=0,y=.45):   # sitting up in bed
-    B.root.location=(x,y,.34); B.root.rotation_euler=(0,0,rz); B.face.set(look,op,brow,up); B.mouth.set(mouth,smile); B.head.rotation_euler=(pit,tilt,yaw); B.body.scale=(1,1,1+.01*sin(t*3)); B.arm(0,(-.20,-.34,.48+.005*sin(t*28))); B.arm(1,(.20,-.34,.48+.005*sin(t*28)))
+    B.root.location=(x,y,.34); B.root.rotation_euler=(0,0,rz); B.face.set(look,op,brow,up); B.mouth.set(mouth,smile); B.head.rotation_euler=(pit,tilt,yaw); B.body.scale=(1,1,1+.01*sin(t*3)); B.arm(0,(-.20,-.34,.48+.004*sin(t*3))); B.arm(1,(.20,-.34,.48+.004*sin(t*3)))
     for m,l,f in zip((-1,1),B.legs,B.feet): settube(l,[(m*.10,0,.36),(m*.11,-.2,.2),(m*.11,-.4,.1)]); f.location=(m*.11,-.5,.05)
 def sackon(ph=0,sw=0):      # over the right shoulder
     bpy.context.view_layer.update(); M=S.hip.matrix_world; S.sack.location=M@Vector((.20,.34,.72)); S.sack.rotation_euler=(-.1+sw*.5,.25*sw,S.root.rotation_euler[2]); S.arm(1,(.22,-.06,.86),(.40,-.25,.55))
 def tall(x,y,rz=0,**k): S.root.location=(x,y,0); S.root.rotation_euler=(0,0,rz); S.face(**k)
 def gran(t,i=None,look=(0,0),op=1,brow=.5,up=.5,smile=-.5,z=0,yaw=0,tilt=0,cand=1,d=2.9):
-    show('hall'); o=Vector((HX,.1,0)); G.root.location=o; G.face.set(look,op,brow,up); G.mouth.set(talk(i,t) if i is not None else 0,smile); G.head.rotation_euler=(0,tilt,yaw); h=Vector((.30,-.42,.62)); G.arm(1,h-Vector((0,0,.02)),(.42,-.10,.50)); CAN.location=o+h*G.k+Vector((.0,-.07,.10)); fl=1+.10*sin(t*17)+.07*sin(t*29); FLM.scale=(1,1,fl); L_can.location=CAN.location+Vector((0,-.10,.34)); L_can.data.energy=11*fl; L_hf.data.energy=14; sun.energy=0; BGN.inputs[1].default_value=.18; shot(o+Vector((.10,-d+z,1.12)),o+Vector((.04,0,1.00)),40,ap=5)
+    show('hall'); o=Vector((HX,.1,0)); G.root.location=o; G.face.set(look,op,brow,up); G.mouth.set(talk(i,t) if i is not None else 0,smile); G.head.rotation_euler=(0,tilt,yaw); h=Vector((.30,-.42,.62)); G.arm(1,h-Vector((0,0,.02)),(.42,-.10,.50)); CAN.location=o+h*G.k+Vector((.0,-.07,.10)); fl=1+.06*sin(t*7)+.04*sin(t*11.3); FLM.scale=(1,1,fl); L_can.location=CAN.location+Vector((0,-.10,.34)); L_can.data.energy=11*fl; L_hf.data.energy=14; sun.energy=0; BGN.inputs[1].default_value=.18; shot(o+Vector((.10,-d+z,1.12)),o+Vector((.04,0,1.00)),40,ap=5)
 def frame(t):
     reset()
     if t<T[1]-.10:                    # boy in bed, and that thing out there
@@ -44,19 +44,19 @@ def frame(t):
     elif t<T[6]+1.55:                 # walking across the moon
         u=(t-T[6]+.12)/1.67; show('field'); x=-.9+2.3*u; S.root.location=(x,17,0); S.root.rotation_euler=(0,0,pi/2-.25); S.stand(t*.95,.46); S.hip.rotation_euler=(.16,0,0); S.hip.location.z+=.04*abs(sin(t*6)); S.face(eyes=1.4,pit=-.05,o=1); S.arm(0,(-.24,-.10-.25*sin(t*6),-.58)); sackon(0,.25*sin(t*6)); sun.energy=2.4; shot((-.2,7.4,.75),(.35,17,2.35),40,ap=12)
     elif t<T[7]-.10:                  # the sack rattles
-        show('field'); u=smo(t,T[6]+1.5,T[7]); o=Vector((0,14,0)); S.root.location=o; S.root.rotation_euler=(0,0,pi*.86); S.stand(t*.95,.3); q=max(0,sin((t-E_[6]+1.0)*9)); S.face(eyes=1); sackon(0,.35*sin(t*9)); S.sack.location.x+=.02*sin(t*47); S.sack.rotation_euler.y+=.07*sin(t*52); L_ghost.location=(1.6,11.2,3.2); L_ghost.rotation_euler=(S.sack.location-Vector((1.6,11.2,3.2))).to_track_quat('-Z','Y').to_euler(); L_ghost.data.energy=17; c=S.sack.location.copy(); c.x=o.x-.02; shot(Vector((c.x-.10,10.6+.3*u,2.75)),Vector((c.x-.02,14,2.72)),38,ap=6)
+        show('field'); u=smo(t,T[6]+1.5,T[7]); o=Vector((0,14,0)); S.root.location=o; S.root.rotation_euler=(0,0,pi*.86); S.stand(t*.95,.3); q=max(0,sin((t-E_[6]+1.0)*9)); S.face(eyes=1); sackon(0,.35*sin(t*9)); S.sack.rotation_euler.y+=.05*sin(t*17); L_ghost.location=(1.6,11.2,3.2); L_ghost.rotation_euler=(S.sack.location-Vector((1.6,11.2,3.2))).to_track_quat('-Z','Y').to_euler(); L_ghost.data.energy=17; c=S.sack.location.copy(); c.x=o.x-.02; shot(Vector((c.x-.10,10.6+.3*u,2.75)),Vector((c.x-.02,14,2.72)),38,ap=6)
     elif t<T[8]-.08: room(1,.9); boy(t,0,(.35,.1),1,1,.8,talk(7,t),-.3,yaw=.05); shot((.05,-1.85+.2*smo(t,T[7],T[8]),1.48),(0,.45,1.40),40,ap=4)
     elif t<T[9]-.15: gran(t,8,(0,0),.72,.0,.1,-.2,z=.95+.35*smo(t,T[8],T[9]))
     elif t<T[10]-.10:                 # quieter, and much nearer
         u=smo(t,T[9]-.2,T[10]); show('ext','field'); [setattr(o,'hide_render',True) for o in SETS['field']]; sundir((-.25,-1,-.42)); sun.energy=1.9; S.root.location=(-.42,-15.7-.9*u,0); S.root.rotation_euler=(0,0,0); S.stand(t*.45 if t<T[9]+1.6 else (T[9]+1.6)*.45,.22); S.face(eyes=0); S.arm(0,(-.25,-.03,-.62)); sackon(0,.06*sin(t*4)); S.root.rotation_euler=(0,0,0); HEAD.location.x=.25+.05*sin(t*1.7); shot(lerp((.25,-8.6,1.2),(.2,-9.3,1.2),u),(.0,-17,1.95),46,ap=10)
     elif t<T[11]-.06: room(1,1); boy(t,0,(.3,.1),.95*blk(t,T[10]+.1),-.2,.7,talk(10,t),1); shot((.05,-1.9+.2*smo(t,T[10],T[11]),1.48),(0,.45,1.40),40,ap=4)
-    elif t<T[12]-.10: gran(t,11,(0,0),1,.9,.6,-.7,z=1.15,yaw=.12*sin((t-T[11])*12))
+    elif t<T[12]-.10: gran(t,11,(0,0),1,.9,.6,-.7,z=1.15,yaw=.12*sin((t-T[11])*9))
     elif t<T[13]-.15:                 # close = far
         u=smo(t,T[12]-.1,T[13]); show('field'); S.root.location=(.9,46,0); S.face(eyes=0,o=1); S.stand((t*.5),.3); sackon(); sun.energy=2.0; shot(lerp((.2,2.6,1.7),(.25,3.6,1.7),u),(.9,46,5.0),36,ap=16)
     elif t<T[14]-.35:                 # his smile fades
         u=smo(t,T[13]-.1,T[14]-.3); room(1-.55*smo(t,E_[13]-.1,E_[13]+.3),1-.45*u); w=smo(t,T[13]+.7,T[13]+1.2); boy(t,0,(.3*(1-w),.1),.95,1*w-.1,.6+.4*w,.0,1-1.9*w); shot(lerp((.05,-2.0,1.48),(.03,-1.45,1.46),u),(0,.45,1.40),40,ap=4)
     else:                             # the window is empty. look up.
-        u=smo(t,T[14]-.4,D); c=E_[14]+.25; w=smo(t,c,c+1.35); q=smo(t,c+1.55,c+1.75); room(.55,.62); L_cool.data.energy=12; MN.location=(6.5,0,1.5); boy(t,0,(-.5*smo(t,T[14]+.5,T[14]+.9)+.5*smo(t,T[14]+1.1,T[14]+1.5),.75*smo(t,c+.9,c+1.3)),1*blk(t,T[14]+.45),1,1,.28*smo(t,c+1.0,c+1.5),-.8,pit=-.14*smo(t,c+.95,c+1.4),tilt=.01*sin(t*40),x=-.36)
+        u=smo(t,T[14]-.4,D); c=E_[14]+.25; w=smo(t,c,c+1.35); q=smo(t,c+1.55,c+1.75); room(.55,.62); L_cool.data.energy=12; MN.location=(6.5,0,1.5); boy(t,0,(-.5*smo(t,T[14]+.5,T[14]+.9)+.5*smo(t,T[14]+1.1,T[14]+1.5),.75*smo(t,c+.9,c+1.3)),1*blk(t,T[14]+.45),1,1,.28*smo(t,c+1.0,c+1.5),-.8,pit=-.14*smo(t,c+.95,c+1.4),x=-.36)
         S.root.location=(.20,1.20,-3.35+2.32*w); S.hip.rotation_euler=(.06+.20*smo(t,c+.9,c+2.3),0,-.12); S.hat.rotation_euler=(.10-.32*w,0,0); S.face(eyes=1.5,pit=.02-.22*smo(t,c+.9,c+2.3),tilt=-.20*q,look=(-.3,-.8),o=.2+.8*q); S.arm(0,lerp((-.40,-.10,.10),(-.34,-.50,.02),q),(-.50,-.05,.45)); S.arm(1,(.40,-.15,.0),(.46,.05,.42)); L_ghost.location=(.45,.45,1.95); L_ghost.rotation_euler=(Vector((.20,1.1,2.1))-Vector((.45,.45,1.95))).to_track_quat('-Z','Y').to_euler(); L_ghost.data.energy=1.5*w; shot(lerp((-.10,-3.9,1.55),(-.02,-3.1,1.58),u),(.05,1.0,1.58),42,ap=12)
 if __name__=='__main__':
     def cfg(w,h,s): setup(w=w,h=h,spp=s); SC.cycles.use_adaptive_sampling=False; SC.view_settings.exposure=.65; cam.clip_end=300
@@ -66,7 +66,7 @@ if __name__=='__main__':
     else:
         cfg(576,1024,int(sys.argv[2])); N=round(D*FPS)
         for n in range(N):
-            p=f'/tmp/w/fr/{n:04d}.png'
+            p=f'/tmp/w/fr30/{n:04d}.png'
             if os.path.exists(p): continue
-            SC.cycles.seed=n; frame(n/FPS+1e-4); render(p)
+            SC.cycles.seed=7; frame(n/FPS+1e-4); render(p)
         open('/tmp/w/done','w').write('ok')
