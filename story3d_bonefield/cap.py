@@ -11,7 +11,7 @@ def text(c,s,x,y,size,col):
     p=skia.Paint(Color=0xFF120A1E,AntiAlias=True,Style=skia.Paint.kStroke_Style,StrokeWidth=size*.26,StrokeJoin=skia.Paint.kRound_Join); c.drawString(s,x-w/2,y+size*.06,f,p); c.drawString(s,x-w/2,y,f,skia.Paint(Color=col,AntiAlias=True))
 LL=TL['L']; T_=[o['t'] for o in LL]; E_=[o['t']+o['d'] for o in LL]; SNAP=E_[4]+.14; HIC=[E_[7]+.22,E_[7]+.80,E_[7]+1.38]
 d6=(E_[6]-T_[6])/4; d8=(E_[8]-T_[8])/3; CNT=[(T_[2]+.55,10),(T_[3],9),(T_[3]+.35,8)]+[(T_[6]+d6*i,7-i) for i in range(4)]+[(T_[8]+d8*i,3-i) for i in range(3)]+[(T_[9]-.08,0)]
-NOISE=[(SNAP,1.0)]+[(h,.85+.07*i) for i,h in enumerate(HIC)]+[(T_[9]+.05,.9),(T_[9]+.35,1.0)]; CARD=[(SNAP,.95,'TOO LOUD!')]+[(h,.46,x) for h,x in zip(HIC,('HIC!','HIC!!','HIC!!!'))]+[(T_[9]+.15,1.1,'OOPS...')]
+NOISE=[(SNAP,1.0)]+[(h,.85+.07*i) for i,h in enumerate(HIC)]+[(T_[9]+.05,.9),(T_[9]+.35,1.0)]; CARD=[(SNAP,.95,'TOO LOUD!')]+[(h,.46,x) for h,x in zip(HIC,('HIC!','HIC!!','HIC!!!'))]+[(E_[9]+.12,.62,'OOPS...')]
 PF=lambda col,**k:skia.Paint(Color=col,AntiAlias=True,**k); ST=skia.Paint.kStroke_Style
 def rr(c,x,y,w,h,r,p): c.drawRoundRect(skia.Rect.MakeXYWH(x,y,w,h),r,r,p)
 def boneicon(c,x,y,s,col):
@@ -48,7 +48,7 @@ while 1:
         t=n/fps; c.drawImage(im,0,0)
         for a,z,x,w in C:
             if a<=t<z:
-                u=min(1,(t-a)/.11); k=.75+.25*(1-(1-u)**2)+.07*max(0,1-abs(u-.7)*4); big=x.isupper(); c.save(); c.translate(540,1430); c.scale(k,k); text(c,x,0,0,112 if big else 88,(0xFFFFE04A if big and w=='N' else COLS[w])); c.restore(); break
+                u=min(1,(t-a)/.11); k=.75+.25*(1-(1-u)**2)+.07*max(0,1-abs(u-.7)*4); big=x.isupper(); c.save(); c.translate(540,1690 if x=='NO.' else 1430); c.scale(k,k); text(c,x,0,0,112 if big else 88,(0xFFFFE04A if big and w=='N' else COLS[w])); c.restore(); break
         hud(c,t); enc.stdin.write(s.toarray(colorType=skia.kRGBA_8888_ColorType).tobytes())
     n+=1
 enc.stdin.close(); enc.wait(); print(n,'frames')
