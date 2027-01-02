@@ -22,7 +22,7 @@ while 1:
         t=n/fps; c.drawImage(im,0,0)
         for a,z,x,w in C:
             if a<=t<z:
-                u=min(1,(t-a)/.11); k=.75+.25*(1-(1-u)**2)+.07*max(0,1-abs(u-.7)*4); big=x.isupper(); c.save(); c.translate(540,1430); c.scale(k,k); text(c,x,0,0,112 if big else 88,(0xFFFFE04A if big and w=='N' else COLS[w])); c.restore(); break
+                u=min(1,(t-a)/.11); k=.75+.25*(1-(1-u)**2)+.07*max(0,1-abs(u-.7)*4); big=x.isupper(); c.save(); c.translate(540,1680 if x in('You DROPPED','this.') else 1430); c.scale(k,k); text(c,x,0,0,112 if big else 88,(0xFFFFE04A if big and w=='N' else COLS[w])); c.restore(); break
         enc.stdin.write(s.toarray(colorType=skia.kRGBA_8888_ColorType).tobytes())
     n+=1
 enc.stdin.close(); enc.wait(); print(n,'frames')
